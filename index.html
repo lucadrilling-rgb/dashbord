@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dashboard">
+<meta name="theme-color" content="#0e0e0e">
+<title>Dashboard Thülen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, nachttauglich, auf Distanz lesbar
+   IDEA: Bahnhofs-Abfahrtstafel – riesige hängende Ziffern
+   PICTURE: die Uhr selbst, links, über die volle Höhe
+   COLOUR and TYPE: fast Schwarz, Weiß, Signalrot für Sekunden; Archivo breit/fett
+   LAYOUT: Querformat 2 Spalten (Uhr | Wetter + Spotify), Hochformat gestapelt */
+:root{--bg:#0e0e0e;--ink:#f4f4f2;--dim:#8d8d8a;--line:#262626;--red:#e4002b;--card:#161616}
+*{box-sizing:border-box;min-width:0;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 Archivo,system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.wrap{height:100dvh;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(12px,2.5vw,28px);
+  padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.clock{display:flex;flex-direction:column;justify-content:center;border-top:6px solid var(--ink);padding-top:clamp(8px,2vh,18px)}
+.time{font-variation-settings:"wdth" 112;font-weight:800;font-size:clamp(64px,19vw,190px);line-height:.92;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sec{font-weight:700;font-size:clamp(18px,4vw,40px);color:var(--red);font-variant-numeric:tabular-nums;margin-left:.15em;letter-spacing:0}
+.day{font-weight:700;font-size:clamp(20px,3.6vw,34px);margin-top:clamp(6px,2vh,16px)}
+.date{color:var(--dim);font-size:clamp(15px,2.2vw,20px);margin-top:2px}
+.side{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:12px}
+.wx{border-top:6px solid var(--ink);padding-top:10px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.wxhead{display:flex;justify-content:space-between;align-items:baseline;color:var(--dim);font-size:14px}
+.now{display:flex;align-items:center;gap:12px}
+.now svg{width:clamp(48px,9vw,72px);height:clamp(48px,9vw,72px);flex:none}
+.temp{font-variation-settings:"wdth" 112;font-weight:800;font-size:clamp(40px,8vw,64px);line-height:1;font-variant-numeric:tabular-nums}
+.cond{font-weight:700;font-size:17px}
+.meta{color:var(--dim);font-size:14px}
+.hours{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;border-top:1px solid var(--line);padding-top:8px}
+.h{text-align:center;font-size:13px;color:var(--dim)}
+.h svg{width:26px;height:26px;display:block;margin:2px auto}
+.h b{display:block;color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}
+.h i{font-style:normal;color:#5fa8ff;font-size:12px}
+.err{color:var(--dim);font-size:14px}
+.sp{position:relative}
+.sp iframe{display:block;width:100%;height:152px;border:0;border-radius:12px;background:var(--card)}
+.gear{position:absolute;top:6px;right:6px;width:44px;height:44px;border:0;border-radius:22px;background:transparent;color:var(--dim);font-size:20px;cursor:pointer}
+.gear:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(440px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog label{display:block;font-weight:700;margin-bottom:6px}
+dialog input{width:100%;font:16px Archivo,sans-serif;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0e0e0e;color:var(--ink)}
+dialog p{color:var(--dim);font-size:13px;margin:8px 0 12px}
+.row{display:flex;gap:8px;justify-content:flex-end}
+.row button{min-height:44px;padding:0 16px;border-radius:10px;border:0;font:700 15px Archivo,sans-serif;cursor:pointer}
+.ok{background:var(--ink);color:#0e0e0e}.no{background:transparent;color:var(--ink);border:1px solid var(--line)!important}
+.dimmer{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1.5s}
+body.night .dimmer{opacity:.55}
+@media (orientation:portrait),(max-width:600px){
+  body{overflow:auto}
+  .wrap{height:auto;min-height:100dvh;grid-template-columns:minmax(0,1fr)}
+  .time{font-size:clamp(64px,24vw,150px)}
+}
+@media (prefers-reduced-motion:reduce){.dimmer{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="clock" aria-label="Uhrzeit">
+    <div class="time"><span id="hm">--:--</span><span class="sec" id="ss">00</span></div>
+    <div class="day" id="day"></div>
+    <div class="date" id="date"></div>
+  </section>
+  <section class="side">
+    <div class="wx" aria-label="Wetter Thülen">
+      <div class="wxhead"><span>Wetter Thülen</span><span id="upd"></span></div>
+      <div id="wx"><p class="err">Wetter wird geladen …</p></div>
+    </div>
+    <div class="sp">
+      <iframe id="spf" title="Spotify" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+      <button class="gear" id="gear" aria-label="Spotify-Playlist ändern">⚙︎</button>
+    </div>
+  </section>
+</div>
+<div class="dimmer"></div>
+
+<dialog id="dlg">
+  <form method="dialog" id="frm">
+    <label for="spurl">Spotify-Link</label>
+    <input id="spurl" type="url" placeholder="https://open.spotify.com/playlist/…">
+    <p>In Spotify bei einer Playlist, einem Album oder einem Podcast auf <em>Teilen → Link kopieren</em> tippen und hier einfügen.</p>
+    <div class="row"><button class="no" value="cancel" type="button" id="cancel">Abbrechen</button><button class="ok" value="ok" id="save">Speichern</button></div>
+  </form>
+</dialog>
+
+<script>
+{
+const LAT=51.4169, LON=8.6428;
+const DEFAULT_SP='https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M';
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+/* ---------- Uhr ---------- */
+const fDay=new Intl.DateTimeFormat('de-DE',{weekday:'long'});
+const fDate=new Intl.DateTimeFormat('de-DE',{day:'numeric',month:'long',year:'numeric'});
+const pad=n=>String(n).padStart(2,'0');
+function tick(){
+  const d=new Date();
+  $('hm').textContent=pad(d.getHours())+':'+pad(d.getMinutes());
+  $('ss').textContent=pad(d.getSeconds());
+  $('day').textContent=fDay.format(d);
+  $('date').textContent=fDate.format(d);
+  const h=d.getHours();
+  document.body.classList.toggle('night',h>=23||h<6);
+}
+tick();
+setTimeout(()=>{tick();setInterval(tick,1000)},1000-Date.now()%1000);
+
+/* ---------- Wetter (Open-Meteo, ohne API-Key) ---------- */
+const TXT={0:'Klar',1:'Überwiegend klar',2:'Teils bewölkt',3:'Bedeckt',45:'Nebel',48:'Reifnebel',51:'Leichter Niesel',53:'Niesel',55:'Starker Niesel',56:'Gefrierender Niesel',57:'Gefrierender Niesel',61:'Leichter Regen',63:'Regen',65:'Starker Regen',66:'Gefrierender Regen',67:'Gefrierender Regen',71:'Leichter Schnee',73:'Schnee',75:'Starker Schnee',77:'Schneegriesel',80:'Regenschauer',81:'Regenschauer',82:'Heftige Schauer',85:'Schneeschauer',86:'Schneeschauer',95:'Gewitter',96:'Gewitter mit Hagel',99:'Gewitter mit Hagel'};
+const SUN='<circle cx="32" cy="32" r="11" fill="#ffc83d"/><g stroke="#ffc83d" stroke-width="4" stroke-linecap="round"><path d="M32 8v6M32 50v6M8 32h6M50 32h6M15 15l4 4M45 45l4 4M15 49l4-4M45 19l4-4"/></g>';
+const MOON='<path d="M40 12a20 20 0 1 0 12 30A16 16 0 0 1 40 12z" fill="#d9dce6"/>';
+const CLOUD=(c='#cfd3da')=>`<path d="M20 50h26a11 11 0 0 0 0-22 15 15 0 0 0-28 4 9 9 0 0 0 2 18z" fill="${c}"/>`;
+function icon(code,day){
+  const s=day?SUN:MOON; let g;
+  if(code<=1) g=s;
+  else if(code===2) g=`<g transform="translate(-6 -8) scale(.85)">${s}</g>`+CLOUD();
+  else if(code===3) g=CLOUD('#aab0b9');
+  else if(code<=48) g=CLOUD('#9aa0a8')+'<g stroke="#9aa0a8" stroke-width="3" stroke-linecap="round"><path d="M12 56h40M18 61h28"/></g>';
+  else if([71,73,75,77,85,86].includes(code)) g=CLOUD('#aab0b9')+'<g fill="#fff"><circle cx="22" cy="58" r="3"/><circle cx="33" cy="61" r="3"/><circle cx="44" cy="58" r="3"/></g>';
+  else if(code>=95) g=CLOUD('#7d838c')+'<path d="M34 46l-8 10h7l-4 8 11-12h-7l4-6z" fill="#ffc83d"/>';
+  else g=CLOUD('#aab0b9')+'<g stroke="#5fa8ff" stroke-width="3.5" stroke-linecap="round"><path d="M22 55l-3 7M33 55l-3 7M44 55l-3 7"/></g>';
+  return `<svg viewBox="0 0 64 64" aria-hidden="true">${g}</svg>`;
+}
+const r=n=>Math.round(n);
+async function weather(){
+  const url=`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}`+
+    '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day'+
+    '&hourly=temperature_2m,weather_code,precipitation_probability,is_day'+
+    '&daily=temperature_2m_max,temperature_2m_min'+
+    '&timezone=Europe%2FBerlin&forecast_days=2';
+  try{
+    const res=await fetch(url,{cache:'no-store'});
+    if(!res.ok) throw new Error(res.status);
+    const d=await res.json(), c=d.current, H=d.hourly;
+    const nowKey=c.time.slice(0,13);
+    let i=H.time.findIndex(t=>t.slice(0,13)===nowKey); if(i<0)i=0;
+    const hours=[];
+    for(let k=i+1;k<=i+6&&k<H.time.length;k++){
+      hours.push(`<div class="h">${H.time[k].slice(11,13)} Uhr${icon(H.weather_code[k],H.is_day[k])}<b>${r(H.temperature_2m[k])}°</b><i>${H.precipitation_probability[k]??0} %</i></div>`);
+    }
+    $('wx').innerHTML=
+      `<div class="now">${icon(c.weather_code,c.is_day)}<div><div class="temp">${r(c.temperature_2m)}°</div></div>
+        <div><div class="cond">${TXT[c.weather_code]||'–'}</div>
+        <div class="meta">Gefühlt ${r(c.apparent_temperature)}° · Wind ${r(c.wind_speed_10m)} km/h</div>
+        <div class="meta">Heute ${r(d.daily.temperature_2m_min[0])}° bis ${r(d.daily.temperature_2m_max[0])}°</div></div></div>
+       <div class="hours">${hours.join('')}</div>`;
+    const t=new Date(); $('upd').textContent='Stand '+pad(t.getHours())+':'+pad(t.getMinutes());
+  }catch(e){
+    $('wx').innerHTML='<p class="err">Wetter gerade nicht erreichbar – neuer Versuch in Kürze.</p>';
+    setTimeout(weather,60000);
+  }
+}
+weather();
+setInterval(weather,15*60*1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)weather()});
+
+/* ---------- Spotify ---------- */
+function toEmbed(link){
+  const m=String(link).match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(playlist|album|artist|track|show|episode)\/([A-Za-z0-9]+)/);
+  return m?`https://open.spotify.com/embed/${m[1]}/${m[2]}?theme=0`:null;
+}
+function loadSp(){ $('spf').src=toEmbed(store.get('sp')||DEFAULT_SP)||toEmbed(DEFAULT_SP); }
+loadSp();
+const dlg=$('dlg');
+$('gear').addEventListener('click',()=>{ $('spurl').value=store.get('sp')||''; dlg.showModal(); });
+$('cancel').addEventListener('click',()=>dlg.close());
+$('frm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const v=$('spurl').value.trim();
+  if(v&&!toEmbed(v)){ $('spurl').setCustomValidity('Das ist kein Spotify-Link.'); $('spurl').reportValidity(); return; }
+  $('spurl').setCustomValidity('');
+  store.set('sp',v); loadSp(); dlg.close();
+});
+$('spurl').addEventListener('input',()=>$('spurl').setCustomValidity(''));
+
+/* ---------- Bildschirm wach halten ---------- */
+let lock=null;
+async function wake(){ try{ if('wakeLock' in navigator&&!lock){ lock=await navigator.wakeLock.request('screen'); lock.addEventListener('release',()=>{lock=null}); } }catch(e){} }
+wake();
+document.addEventListener('click',wake);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
+}
+</script>
+</body>
+</html>
