@@ -198,11 +198,12 @@ setInterval(weather,15*60*1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)weather()});
 
 /* ---------- Spotify (Web API, Anmeldung per PKCE – ohne Server) ---------- */
+const DEFAULT_CID='e7e9c36a73a2403caa8d49fe849138aa';
 const RURI=location.origin+location.pathname;
 const SCOPES='user-read-playback-state user-modify-playback-state user-read-currently-playing';
 const SPA='https://api.spotify.com/v1';
 const sp={
-  get cid(){return store.get('sp_cid')||''},
+  get cid(){return store.get('sp_cid2')||DEFAULT_CID},
   get rt(){return store.get('sp_rt')||''},
   at:store.get('sp_at')||'', exp:+(store.get('sp_exp')||0),
   playing:false, pos:0, dur:0, at0:0, msgUntil:0
@@ -339,7 +340,7 @@ $('frm').addEventListener('submit',e=>{
   if(cid&&!/^[0-9a-f]{32}$/i.test(cid)){ $('cid').setCustomValidity('Die Client-ID hat 32 Zeichen (0–9, a–f).'); $('cid').reportValidity(); return; }
   $('cid').setCustomValidity('');
   const changed=cid!==sp.cid;
-  store.set('sp_cid',cid);
+  store.set('sp_cid2',cid===DEFAULT_CID?'':cid);
   const x=$('xfer').value.trim();
   if(x){ store.set('sp_rt',x); sp.at=''; sp.exp=0; }
   else if(changed){ ['sp_rt','sp_at','sp_exp'].forEach(k=>store.set(k,'')); sp.at=''; sp.exp=0; }
