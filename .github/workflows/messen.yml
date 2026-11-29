@@ -1,0 +1,29 @@
+name: Messen Thülen aktualisieren
+
+on:
+  schedule:
+    - cron: "17 4,16 * * *"   # zweimal täglich (UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  messen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: pdftotext installieren
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+      - name: Pastoralbriefe auslesen
+        run: python3 scripts/messen.py
+      - name: Änderungen speichern
+        run: |
+          if git diff --quiet -- messen.json; then
+            echo "Keine neuen Termine."; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add messen.json
+          git commit -m "Messen Thülen aktualisiert"
+          git push
