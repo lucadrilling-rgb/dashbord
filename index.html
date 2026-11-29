@@ -29,6 +29,15 @@ body{background:var(--bg);color:var(--ink);font:16px/1.4 Archivo,system-ui,-appl
 .sec{font-weight:700;font-size:.21em;color:var(--red);font-variant-numeric:tabular-nums;margin-left:.15em;letter-spacing:0}
 .day{font-weight:700;font-size:clamp(20px,3.6vw,34px);margin-top:clamp(6px,2vh,16px)}
 .date{color:var(--dim);font-size:clamp(15px,2.2vw,20px);margin-top:2px}
+.bat{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:clamp(14px,2vw,18px);margin-top:clamp(6px,1.6vh,14px);font-variant-numeric:tabular-nums}
+.bat[hidden]{display:none}
+.mass{margin-top:clamp(10px,2.4vh,22px);border-top:1px solid var(--line);padding-top:clamp(6px,1.6vh,12px)}
+.mass[hidden]{display:none}
+.mass small{display:block;color:var(--dim);font-size:clamp(12px,1.6vw,14px);text-transform:uppercase;letter-spacing:.08em}
+.mass b{display:block;font-size:clamp(17px,2.6vw,24px);font-variant-numeric:tabular-nums}
+.mass span{color:var(--dim);font-size:clamp(13px,1.8vw,16px)}
+.bat svg{width:34px;height:18px;flex:none}
+.bat.low{color:var(--red)}
 .side{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:12px}
 .wx{border-top:6px solid var(--ink);padding-top:10px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
 .wxhead{display:flex;justify-content:space-between;align-items:baseline;color:var(--dim);font-size:14px}
@@ -87,6 +96,8 @@ body.night .dimmer{opacity:.55}
     <div class="time"><span id="hm">--:--</span><span class="sec" id="ss">00</span></div>
     <div class="day" id="day"></div>
     <div class="date" id="date"></div>
+    <div class="bat" id="bat" hidden aria-live="polite"><svg viewBox="0 0 34 18" aria-hidden="true"><rect x="1" y="1" width="28" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="30" y="6" width="3" height="6" rx="1" fill="currentColor"/><rect id="batf" x="4" y="4" width="22" height="10" rx="1.5" fill="currentColor"/></svg><span id="batt"></span></div>
+    <div class="mass" id="mass" hidden><small>Nächste Messe · Thülen</small><b id="massw"></b><span id="masst"></span></div>
   </section>
   <section class="side">
     <div class="wx" aria-label="Wetter Thülen">
@@ -147,6 +158,46 @@ function tick(){
 }
 tick();
 setTimeout(()=>{tick();setInterval(tick,1000)},1000-Date.now()%1000);
+
+/* ---------- Akku (Battery Status API – Chrome/Android; Safari/iOS liefert keinen Wert) ---------- */
+if(navigator.getBattery){
+  navigator.getBattery().then(b=>{
+    const show=()=>{
+      const pct=Math.round(b.level*100);
+      $('batf').setAttribute('width',Math.max(1,22*b.level).toFixed(1));
+      $('batt').textContent=pct+' %'+(b.charging?' · lädt':'');
+      $('bat').classList.toggle('low',pct<=20&&!b.charging);
+      $('bat').hidden=false;
+    };
+    show();
+    ['levelchange','chargingchange'].forEach(e=>b.addEventListener(e,show));
+  }).catch(()=>{});
+}
+
+/* ---------- Nächste Messe St. Dionysius Thülen (messen.json, aus dem Pastoralbrief erzeugt von scripts/messen.py) ---------- */
+let MESSEN=null;
+const fWd=new Intl.DateTimeFormat('de-DE',{weekday:'long'}), fDm=new Intl.DateTimeFormat('de-DE',{day:'numeric',month:'long'});
+async function loadMass(){
+  try{ const r=await fetch('messen.json',{cache:'no-store'}); if(r.ok){ MESSEN=(await r.json()).messen||[]; } }catch(e){}
+  showMass();
+}
+function showMass(){
+  if(!MESSEN) return;
+  const now=Date.now();
+  const m=MESSEN.map(x=>({...x,t:new Date(x.zeit)})).find(x=>x.t.getTime()+60*60000>now);
+  $('mass').hidden=false;
+  if(!m){ $('massw').textContent='Noch keine Termine'; $('masst').textContent='Neuer Pastoralbrief folgt'; return; }
+  const hm=pad(m.t.getHours())+':'+pad(m.t.getMinutes());
+  const d0=new Date(); d0.setHours(0,0,0,0);
+  const days=Math.round((new Date(m.t).setHours(0,0,0,0)-d0)/864e5);
+  const when=days===0?'Heute':days===1?'Morgen':fWd.format(m.t)+', '+fDm.format(m.t);
+  $('massw').textContent=(m.t.getTime()<=now?'Läuft · ':'')+when+' · '+hm+' Uhr';
+  $('masst').textContent=m.titel+' · '+m.kirche;
+}
+loadMass();
+setInterval(loadMass,60*60*1000);
+setInterval(showMass,60*1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadMass()});
 
 /* ---------- Wetter (Open-Meteo, ohne API-Key) ---------- */
 const TXT={0:'Klar',1:'Überwiegend klar',2:'Teils bewölkt',3:'Bedeckt',45:'Nebel',48:'Reifnebel',51:'Leichter Niesel',53:'Niesel',55:'Starker Niesel',56:'Gefrierender Niesel',57:'Gefrierender Niesel',61:'Leichter Regen',63:'Regen',65:'Starker Regen',66:'Gefrierender Regen',67:'Gefrierender Regen',71:'Leichter Schnee',73:'Schnee',75:'Starker Schnee',77:'Schneegriesel',80:'Regenschauer',81:'Regenschauer',82:'Heftige Schauer',85:'Schneeschauer',86:'Schneeschauer',95:'Gewitter',96:'Gewitter mit Hagel',99:'Gewitter mit Hagel'};
