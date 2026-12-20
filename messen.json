@@ -6,11 +6,6 @@
  ],
  "messen": [
   {
-   "zeit": "2026-12-20T11:00",
-   "titel": "Hl. Messe",
-   "kirche": "St. Dionysius"
-  },
-  {
    "zeit": "2026-12-24T17:00",
    "titel": "Hl. Messe",
    "kirche": "St. Dionysius"
@@ -71,5 +66,5 @@
    "kirche": "St. Dionysius"
   }
  ],
- "stand": "2026-12-16T01:23"
+ "stand": "2026-12-20T21:05"
 }
